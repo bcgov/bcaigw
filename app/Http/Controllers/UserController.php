@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -121,6 +122,11 @@ class UserController extends Controller
         if ($user->disabled) {
             return redirect()->route('login')->with('error', 'Your account is disabled.');
         }
+
+        Log::error('Debug: user logged in', [
+            'profile' => $profile,
+            'user' => $user->only(['id', 'guid', 'name', 'email', 'idir_username', 'idir_user_guid']),
+        ]);
 
         Auth::login($user, true);
 
