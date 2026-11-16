@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Portal\Http\Requests\ApplicationRequest;
@@ -39,6 +40,21 @@ class ApplicationController extends Controller
             ])
             ->orderByDesc('applications.updated_at')
             ->get();
+
+        Log::error('Debug: applications list', [
+            'user_id' => $request->user()->id,
+            'user_email' => $request->user()->email,
+            'visible_ids' => $applications->pluck('id')->all(),
+            'candidates' => Application::query()
+                ->whereRaw('technical_contact_email ilike ?', ['%'.trim((string) $request->user()->email).'%'])
+                ->get(['id', 'technical_contact_email'])
+                ->map(fn (Application $application) => [
+                    'id' => $application->id,
+                    'technical_contact_email' => $application->technical_contact_email,
+                    'length' => strlen((string) $application->technical_contact_email),
+                ])
+                ->all(),
+        ]);
 
         $summary = $usage->listSummary($applications->pluck('id')->all());
 
