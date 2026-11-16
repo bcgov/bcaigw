@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\ApplicationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -127,6 +128,31 @@ class Application extends Model
     public function hasMember(User $user): bool
     {
         return $this->users()->whereKey($user->getKey())->exists();
+    }
+
+    /**
+     * Read-only access for the technical contact, matched by email (case-insensitive).
+     */
+    public function isTechnicalContact(User $user): bool
+    {
+        $email = trim((string) $user->email);
+        $technicalEmail = trim((string) $this->technical_contact_email);
+
+        return $email !== '' && $technicalEmail !== '' && strcasecmp($email, $technicalEmail) === 0;
+    }
+
+    /**
+     * Applications the user can see: memberships plus those where they are the technical contact.
+     */
+    public function scopeAccessibleBy(Builder $query, User $user): Builder
+    {
+        return $query->where(function (Builder $query) use ($user): void {
+            $query->whereHas('users', fn (Builder $members) => $members->whereKey($user->getKey()));
+
+            if (trim((string) $user->email) !== '') {
+                $query->orWhereRaw('lower(technical_contact_email) = lower(?)', [trim($user->email)]);
+            }
+        });
     }
 
     public function ownerCanEdit(): bool

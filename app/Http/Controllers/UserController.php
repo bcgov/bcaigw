@@ -113,6 +113,9 @@ class UserController extends Controller
 
         if ($user === null) {
             $user = $this->newUser($profile, $type);
+        } elseif (! empty($profile['email']) && $user->email !== $profile['email']) {
+            // Keep the stored email current: technical-contact access is matched on it.
+            $user->update(['email' => $profile['email']]);
         }
 
         if ($user->disabled) {

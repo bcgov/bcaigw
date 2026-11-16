@@ -10,6 +10,7 @@ const props = defineProps({
     environments: { type: Array, default: () => [] },
     catalogModels: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({}) },
+    readOnly: { type: Boolean, default: false },
     apiUsage: { type: Object, default: () => ({}) },
     credentials: { type: Object, default: () => ({}) },
 });
@@ -292,6 +293,9 @@ const runTest = async () => {
 
 <template>
     <PortalLayout>
+        <div v-if="readOnly" class="alert alert-info py-2 small" role="status">
+            You have read-only access to this application as its technical contact.
+        </div>
         <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
             <div>
                 <Link href="/portal/applications" class="text-bc-blue">Back to applications</Link>
@@ -434,7 +438,7 @@ const runTest = async () => {
                     <dd class="col-sm-9">
                         <div v-if="credentials.has_secret" class="d-flex align-items-center gap-2 flex-wrap">
                             <code class="text-break">{{ revealedSecret || '••••••••••••••••••••••••' }}</code>
-                            <button type="button" class="btn btn-outline-secondary btn-sm py-0" :disabled="revealingSecret" @click="revealSecret">
+                            <button v-if="can.revealSecret" type="button" class="btn btn-outline-secondary btn-sm py-0" :disabled="revealingSecret" @click="revealSecret">
                                 {{ revealedSecret ? 'Hide' : (revealingSecret ? 'Loading…' : 'Reveal') }}
                             </button>
                             <button v-if="revealedSecret" type="button" class="btn btn-outline-secondary btn-sm py-0" @click="copyValue('secret', revealedSecret)">{{ copiedField === 'secret' ? 'Copied' : 'Copy' }}</button>

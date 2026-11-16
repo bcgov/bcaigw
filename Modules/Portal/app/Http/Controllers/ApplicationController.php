@@ -22,7 +22,8 @@ class ApplicationController extends Controller
 {
     public function index(Request $request, ApplicationUsageService $usage): Response
     {
-        $applications = $request->user()->applications()
+        $applications = Application::query()
+            ->accessibleBy($request->user())
             ->select([
                 'applications.id',
                 'applications.public_id',
@@ -131,8 +132,10 @@ class ApplicationController extends Controller
                 'submit' => $request->user()->can('submit', $application),
                 'promote' => $request->user()->can('promote', $application),
                 'manageMembers' => $request->user()->can('manageMembers', $application),
+                'revealSecret' => $request->user()->can('revealSecret', $application),
                 'viewAdminTools' => $isAdmin,
             ],
+            'readOnly' => ! $isAdmin && ! $application->hasMember($request->user()),
             'apiUsage' => [
                 'token_endpoint' => $application->api_directory_token_endpoint ?: config('gateway.api_auth.token_endpoint'),
                 'audience' => config('gateway.api_auth.audience'),
@@ -153,7 +156,7 @@ class ApplicationController extends Controller
      */
     public function revealSecret(Request $request, Application $application): JsonResponse
     {
-        $this->authorize('view', $application);
+        $this->authorize('revealSecret', $application);
 
         $secret = (string) $application->api_directory_client_secret;
         abort_if($secret === '', 404, 'No client secret has been issued for this application.');

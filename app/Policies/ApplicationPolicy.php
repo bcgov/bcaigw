@@ -9,6 +9,16 @@ final class ApplicationPolicy
 {
     public function view(User $user, Application $application): bool
     {
+        return $user->isAdministrator()
+            || $application->hasMember($user)
+            || $application->isTechnicalContact($user);
+    }
+
+    /**
+     * Technical contacts are read-only, so they cannot reveal the client secret.
+     */
+    public function revealSecret(User $user, Application $application): bool
+    {
         return $user->isAdministrator() || $application->hasMember($user);
     }
 
